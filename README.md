@@ -6,29 +6,6 @@
 
 ---
 
-## 核心特性
-
-### 1. Thor 风格全局快捷键切换
-- **一键启动 / 切换 / 隐藏**：
-  - 应用未运行 → 自动启动
-  - 应用在后台或窗口已最小化 → 呼出到前台并还原窗口
-  - 应用当前已在前台 → 自动隐藏
-- **免辅助功能权限**：基于 Carbon `RegisterEventHotKey` 注册系统级热键，不依赖辅助功能授权。
-- **可视化快捷键录制**：点击即录组合键，录制期间自动挂起现有热键防误触；点击按钮外部或按 `Esc` 立即取消并恢复旧热键，按 `Delete` 清除绑定；若与已有绑定或系统热键冲突，自动提示并回滚。
-
-### 2. 原生隐身体验与开机自启
-- **不占 Dock 栏**：纯后台常驻（`LSUIElement = true` + `.accessory`），打开设置窗口也不会出现在底部程序坞。
-- **顶部菜单栏图标可控**：默认在顶部菜单栏显示 `⌘` 图标并列出已绑定的应用；支持在设置中一键**隐藏顶部菜单栏图标**。
-- **隐藏后的防锁死入口**：即使隐藏了顶部菜单栏图标，随时通过 QuickBar / Spotlight / Finder **再次打开 `ShortcutLauncher.app`**，单实例保护会直接唤出设置窗口。
-- **开机自动启动**：通过用户级 LaunchAgent（`~/Library/LaunchAgents/me.vancats.shortcut-launcher.plist`）管理开机自启，采用 `KeepAlive: { SuccessfulExit: false }` 策略，崩溃自动拉起、主动退出不重拉。
-
-### 3. 免限流自动更新（GitHub Releases）
-- 支持「每天自动检查一次更新」与手动「立即检查更新」。
-- 直接读取 GitHub Releases 静态直链 `latest.json`，**无需 Token、完全避开 `api.github.com` 60 次/小时限流**。
-- 更新时自动完成 `SHA256` 校验、`codesign --verify --deep --strict` 校验与 `CFBundleIdentifier` 校验，并通过独立后台脚本备份旧包、原子替换（失败自动回滚）、清除隔离属性并重启。
-
----
-
 ## 快速开始
 
 ### 让 AI 一句话安装（新电脑推荐）
@@ -69,6 +46,29 @@ open /Applications/ShortcutLauncher.app
 > ```bash
 > xattr -cr /Applications/ShortcutLauncher.app
 > ```
+
+---
+
+## 核心特性
+
+### 1. Thor 风格全局快捷键切换
+- **一键启动 / 切换 / 隐藏**：
+  - 应用未运行 → 自动启动
+  - 应用在后台或窗口已最小化 → 呼出到前台并还原窗口
+  - 应用当前已在前台 → 自动隐藏
+- **免辅助功能权限**：基于 Carbon `RegisterEventHotKey` 注册系统级热键，不依赖辅助功能授权。
+- **可视化快捷键录制**：点击即录组合键，录制期间自动挂起现有热键防误触；点击按钮外部或按 `Esc` 立即取消并恢复旧热键，按 `Delete` 清除绑定；若与已有绑定或系统热键冲突，自动提示并回滚。
+
+### 2. 原生隐身体验与开机自启
+- **不占 Dock 栏**：纯后台常驻（`LSUIElement = true` + `.accessory`），打开设置窗口也不会出现在底部程序坞。
+- **顶部菜单栏图标可控**：默认在顶部菜单栏显示 `⌘` 图标并列出已绑定的应用；支持在设置中一键**隐藏顶部菜单栏图标**。
+- **隐藏后的防锁死入口**：即使隐藏了顶部菜单栏图标，随时通过 QuickBar / Spotlight / Finder **再次打开 `ShortcutLauncher.app`**，单实例保护会直接唤出设置窗口。
+- **开机自动启动**：通过用户级 LaunchAgent（`~/Library/LaunchAgents/me.vancats.shortcut-launcher.plist`）管理开机自启，采用 `KeepAlive: { SuccessfulExit: false }` 策略，崩溃自动拉起、主动退出不重拉。
+
+### 3. 免限流自动更新（GitHub Releases）
+- 支持「每天自动检查一次更新」与手动「立即检查更新」。
+- 直接读取 GitHub Releases 静态直链 `latest.json`，**无需 Token、完全避开 `api.github.com` 60 次/小时限流**。
+- 更新时自动完成 `SHA256` 校验、`codesign --verify --deep --strict` 校验与 `CFBundleIdentifier` 校验，并通过独立后台脚本备份旧包、原子替换（失败自动回滚）、清除隔离属性并重启。
 
 ---
 
