@@ -80,6 +80,7 @@ print(json.dumps({
     "body": sys.argv[2],
     "draft": False,
     "prerelease": False,
+    "make_latest": "true",
 }, ensure_ascii=False))
 PY
 )"
