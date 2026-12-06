@@ -15,17 +15,26 @@ enum Entry {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var statusItem: NSStatusItem!
+    private static let openPrefsNotification = Notification.Name("com.vancats.van-shortcut-launcher.openPreferences")
+
+    private var statusItem: NSStatusItem?
     private var store: ShortcutStore!
+    private var settingsStore: AppSettingsStore!
+    private let updateManager = UpdateManager()
     private var preferencesWindow: NSWindow?
     private var cancellables: Set<AnyCancellable> = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if terminateIfAlreadyRunning() {
+            return
+        }
+
         NSApp.setActivationPolicy(.accessory)
         setupMainMenu()
 
         store = ShortcutStore()
-        setupStatusItem()
+        settingsStore = AppSettingsStore()
+        syncMenuBarVisibility()
 
         store.$entries
             .receive(on: RunLoop.main)
@@ -34,33 +43,94 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             .store(in: &cancellables)
 
+        settingsStore.$settings
+            .map(\.showMenuBarIcon)
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.syncMenuBarVisibility()
+            }
+            .store(in: &cancellables)
+
+        DistributedNotificationCenter.default().addObserver(
+            self,
+            selector: #selector(handleExternalOpenPreferences),
+            name: Self.openPrefsNotification,
+            object: nil
+        )
+
+        updateManager.startDailySchedule(
+            settingsProvider: { [weak self] in
+                MainActor.assumeIsolated { self?.settingsStore.settings ?? .defaultSettings }
+            },
+            onUpdateFound: { [weak self] release in
+                Task { @MainActor [weak self] in
+                    self?.presentUpdateAvailableAlert(release: release)
+                }
+            }
+        )
+
         if store.entries.isEmpty {
             openPreferences()
         }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openPreferences()
+        return true
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
 
-    private func setupStatusItem() {
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        if let button = statusItem.button {
-            if let image = NSImage(
-                systemSymbolName: "command.square.fill",
-                accessibilityDescription: "Van Shortcut Launcher"
-            ) {
-                image.isTemplate = true
-                button.image = image
-            } else {
-                button.title = "⌘"
+    private func terminateIfAlreadyRunning() -> Bool {
+        guard let bundleID = Bundle.main.bundleIdentifier else { return false }
+        let currentPID = ProcessInfo.processInfo.processIdentifier
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+            .filter { $0.processIdentifier != currentPID }
+        guard !others.isEmpty else { return false }
+
+        // Re-launching the app acts as the fail-safe entry to open preferences when menu bar icon is hidden.
+        DistributedNotificationCenter.default().post(
+            name: Self.openPrefsNotification,
+            object: nil
+        )
+        NSApp.terminate(nil)
+        return true
+    }
+
+    @objc private func handleExternalOpenPreferences() {
+        openPreferences()
+    }
+
+    private func syncMenuBarVisibility() {
+        if settingsStore.settings.showMenuBarIcon {
+            if statusItem == nil {
+                let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+                if let button = item.button {
+                    if let image = NSImage(
+                        systemSymbolName: "command.square.fill",
+                        accessibilityDescription: "Van Shortcut Launcher"
+                    ) {
+                        image.isTemplate = true
+                        button.image = image
+                    } else {
+                        button.title = "⌘"
+                    }
+                    button.toolTip = "Van Shortcut Launcher"
+                }
+                statusItem = item
             }
-            button.toolTip = "Van Shortcut Launcher"
+            rebuildStatusMenu()
+        } else if let item = statusItem {
+            NSStatusBar.system.removeStatusItem(item)
+            statusItem = nil
         }
-        rebuildStatusMenu()
     }
 
     private func rebuildStatusMenu() {
+        guard let statusItem else { return }
         let menu = NSMenu()
 
         if store.entries.isEmpty {
@@ -95,6 +165,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         prefsItem.target = self
         menu.addItem(prefsItem)
 
+        let updateItem = NSMenuItem(
+            title: "检查更新…",
+            action: #selector(checkForUpdatesManually),
+            keyEquivalent: ""
+        )
+        updateItem.target = self
+        menu.addItem(updateItem)
+
         let quitItem = NSMenuItem(
             title: "退出 Van Shortcut Launcher",
             action: #selector(quitApp),
@@ -113,11 +191,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func openPreferences() {
         if preferencesWindow == nil {
-            let hosting = NSHostingController(rootView: PreferencesView(store: store))
+            let rootView = PreferencesView(
+                store: store,
+                settingsStore: settingsStore,
+                onCheckForUpdates: { [weak self] in
+                    self?.checkForUpdatesManually()
+                }
+            )
+            let hosting = NSHostingController(rootView: rootView)
             let window = NSWindow(contentViewController: hosting)
             window.title = "Van Shortcut Launcher"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-            window.setContentSize(NSSize(width: 580, height: 420))
+            window.setContentSize(NSSize(width: 580, height: 540))
             window.center()
             window.isReleasedWhenClosed = false
             preferencesWindow = window
@@ -125,6 +210,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         NSApp.activate(ignoringOtherApps: true)
         preferencesWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    @objc func checkForUpdatesManually() {
+        updateManager.checkForUpdates(settings: settingsStore.settings, recordTimestamp: true) { [weak self] outcome in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                switch outcome {
+                case .updateAvailable(let release):
+                    self.presentUpdateAvailableAlert(release: release)
+                case .upToDate(let current, _):
+                    self.presentInfoAlert(
+                        title: "已是最新版本",
+                        message: "当前版本 v\(current) 已是最新，无需更新。"
+                    )
+                case .error(let msg):
+                    self.presentInfoAlert(title: "检查更新失败", message: msg)
+                }
+            }
+        }
+    }
+
+    private func presentUpdateAvailableAlert(release: ReleaseInfo) {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "发现新版本 v\(release.version)"
+        let notesText = release.notes.isEmpty ? "是否立即下载并安装更新？" : release.notes
+        alert.informativeText = "当前版本 v\(UpdateManager.currentVersion)\n\n\(notesText)"
+        alert.addButton(withTitle: "立即更新")
+        alert.addButton(withTitle: "稍后")
+
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        updateManager.installUpdate(release: release) { [weak self] errMsg in
+            Task { @MainActor [weak self] in
+                self?.presentInfoAlert(title: "安装更新失败", message: errMsg)
+            }
+        }
+    }
+
+    private func presentInfoAlert(title: String, message: String) {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: "好")
+        alert.runModal()
     }
 
     @objc private func quitApp() {

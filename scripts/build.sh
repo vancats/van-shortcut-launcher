@@ -4,17 +4,44 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="VanShortcutLauncher"
 BUNDLE_ID="com.vancats.van-shortcut-launcher"
-VERSION="0.1.0"
+VERSION="$(tr -d '[:space:]' < "$ROOT_DIR/VERSION")"
 BUILD_DIR="$ROOT_DIR/build"
-APP_BUNDLE="$ROOT_DIR/dist/${APP_NAME}.app"
+DIST_DIR="$ROOT_DIR/dist"
+APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 CONTENTS_DIR="$APP_BUNDLE/Contents"
 MACOS_DIR="$CONTENTS_DIR/MacOS"
 RESOURCES_DIR="$CONTENTS_DIR/Resources"
 
+MAKE_ZIP=0
+RUN_TESTS=0
+for arg in "$@"; do
+  case "$arg" in
+    --zip) MAKE_ZIP=1 ;;
+    --self-test) RUN_TESTS=1 ;;
+  esac
+done
+
 rm -rf "$BUILD_DIR" "$APP_BUNDLE"
 mkdir -p "$BUILD_DIR" "$MACOS_DIR" "$RESOURCES_DIR"
 
-echo "[1/5] Compiling Swift sources..."
+if [[ "$RUN_TESTS" == "1" ]]; then
+  echo "[0/5] Running unit tests..."
+  swiftc \
+    -parse-as-library \
+    -framework AppKit \
+    -framework Carbon \
+    "$ROOT_DIR/Sources/Models.swift" \
+    "$ROOT_DIR/Sources/HotKeyManager.swift" \
+    "$ROOT_DIR/Sources/AppLauncher.swift" \
+    "$ROOT_DIR/Sources/ShortcutStore.swift" \
+    "$ROOT_DIR/Sources/AppSettings.swift" \
+    "$ROOT_DIR/Sources/UpdateManager.swift" \
+    "$ROOT_DIR/Tests/run_tests.swift" \
+    -o "$BUILD_DIR/run_tests"
+  "$BUILD_DIR/run_tests"
+fi
+
+echo "[1/5] Compiling Swift sources (v${VERSION})..."
 swiftc \
   -O \
   -parse-as-library \
@@ -25,6 +52,8 @@ swiftc \
   "$ROOT_DIR/Sources/HotKeyManager.swift" \
   "$ROOT_DIR/Sources/AppLauncher.swift" \
   "$ROOT_DIR/Sources/ShortcutStore.swift" \
+  "$ROOT_DIR/Sources/AppSettings.swift" \
+  "$ROOT_DIR/Sources/UpdateManager.swift" \
   "$ROOT_DIR/Sources/PreferencesView.swift" \
   "$ROOT_DIR/Sources/AppDelegate.swift" \
   -o "$MACOS_DIR/$APP_NAME"
@@ -142,5 +171,13 @@ codesign --force --deep --sign - "$APP_BUNDLE"
 
 echo "[5/5] Refreshing LaunchServices..."
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP_BUNDLE" >/dev/null 2>&1 || true
+
+if [[ "$MAKE_ZIP" == "1" ]]; then
+  ZIP_PATH="$DIST_DIR/${APP_NAME}.zip"
+  rm -f "$ZIP_PATH" "${ZIP_PATH}.sha256"
+  ditto -c -k --sequesterRsrc --keepParent "$APP_BUNDLE" "$ZIP_PATH"
+  shasum -a 256 "$ZIP_PATH" > "${ZIP_PATH}.sha256"
+  echo "Packaged: $ZIP_PATH"
+fi
 
 echo "Built: $APP_BUNDLE"

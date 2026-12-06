@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 
 struct PreferencesView: View {
     @ObservedObject var store: ShortcutStore
+    @ObservedObject var settingsStore: AppSettingsStore
+    let onCheckForUpdates: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -44,9 +46,11 @@ struct PreferencesView: View {
             }
 
             Divider()
+            settingsSection
+            Divider()
             footer
         }
-        .frame(minWidth: 560, minHeight: 380)
+        .frame(minWidth: 560, minHeight: 520)
     }
 
     private var header: some View {
@@ -71,7 +75,7 @@ struct PreferencesView: View {
     private var emptyState: some View {
         VStack(spacing: 12) {
             Image(systemName: "command.square")
-                .font(.system(size: 40))
+                .font(.system(size: 36))
                 .foregroundColor(.secondary)
             Text("还没有配置任何应用快捷键")
                 .font(.headline)
@@ -82,16 +86,58 @@ struct PreferencesView: View {
                 .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(24)
+        .padding(20)
+    }
+
+    private var settingsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("显示与启动")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+
+                Toggle("在顶部菜单栏显示图标", isOn: $settingsStore.settings.showMenuBarIcon)
+                Text("应用不会显示在底部 Dock 栏；若隐藏顶部菜单栏图标，再次打开 VanShortcutLauncher 应用即可重新唤出本窗口。")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Toggle("开机自动启动 VanShortcutLauncher", isOn: $settingsStore.launchAtLogin)
+                    .padding(.top, 2)
+            }
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("自动更新")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+
+                HStack {
+                    Toggle("每天自动检查一次更新", isOn: $settingsStore.settings.autoCheckUpdates)
+                    Spacer()
+                    Text("当前版本 v\(UpdateManager.currentVersion)")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Button("立即检查更新", action: onCheckForUpdates)
+                        .controlSize(.small)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 
     private var footer: some View {
         HStack {
-            Text("提示：点击右侧按钮开始录制，按 Esc 取消，按 Delete 清除。")
-                .font(.caption)
-                .foregroundColor(.secondary)
+            Button("打开配置文件") {
+                NSWorkspace.shared.activateFileViewerSelecting([ShortcutStore.defaultStorageURL()])
+            }
+            .controlSize(.small)
+
             Spacer()
-            Text("共 \(store.entries.count) 项")
+
+            Text("录制快捷键时按 Esc 取消，按 Delete 清除 · 共 \(store.entries.count) 项")
                 .font(.caption)
                 .foregroundColor(.secondary)
         }
@@ -260,13 +306,11 @@ final class ShortcutRecorderButton: NSButton {
         let keyCode = UInt32(event.keyCode)
         let mods = KeyCombo.carbonModifiers(from: event.modifierFlags.rawValue)
 
-        // Esc without modifiers cancels recording and restores previous hotkeys.
         if keyCode == UInt32(kVK_Escape) && mods == 0 {
             cancelRecording()
             return
         }
 
-        // Delete/Backspace without modifiers clears the binding.
         if (keyCode == UInt32(kVK_Delete) || keyCode == UInt32(kVK_ForwardDelete)) && mods == 0 {
             finishRecording(commit: nil)
             return
@@ -280,7 +324,6 @@ final class ShortcutRecorderButton: NSButton {
         isRecording = false
         stopMonitoring()
         onCommit?(newCombo)
-        // Always ensure hotkeys are resumed even if commit rejected the combo.
         onEndRecording?()
         updateAppearance()
     }

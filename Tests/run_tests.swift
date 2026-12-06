@@ -43,6 +43,7 @@ enum TestRunner {
         testKeyComboFormattingAndValidation()
         testToggleDecision()
         testStoreLifecycleAndRollback()
+        testSettingsAndUpdateLogic()
         print("ALL TESTS PASSED")
     }
 
@@ -100,32 +101,57 @@ enum TestRunner {
         assert(store.updateKeyCombo(for: safariID, combo: combo1))
         assert(mock.registered[safariID] == combo1)
 
-        // Conflict with Safari should be rejected
         assert(!store.updateKeyCombo(for: notesID, combo: combo1))
         assert(store.entries[1].keyCombo == nil)
         assert(store.statusMessage != nil)
 
-        // OS-level registration failure should roll back to previous combo
         mock.failingCombos.insert(combo2)
         assert(!store.updateKeyCombo(for: safariID, combo: combo2))
         assert(store.entries[0].keyCombo == combo1, "Should roll back to combo1 on registration failure")
         assert(mock.registered[safariID] == combo1)
 
-        // Suspend and resume
         store.beginRecording()
         assert(mock.isSuspended && mock.registered.isEmpty)
         store.endRecording()
         assert(!mock.isSuspended && mock.registered[safariID] == combo1)
 
-        // Manual trigger
         store.trigger(id: safariID)
         assert(triggeredIDs == [safariID])
 
-        // Persistence reload
         let mock2 = MockHotKeyManager()
         let reloaded = ShortcutStore(storageURL: storageURL, hotKeyManager: mock2, triggerHandler: { _ in })
         assert(reloaded.entries.count == 2)
         assert(reloaded.entries[0].keyCombo == combo1)
         assert(mock2.registered[safariID] == combo1)
+    }
+
+    private static func testSettingsAndUpdateLogic() {
+        let partialJSON = #"{"showMenuBarIcon": false}"#.data(using: .utf8)!
+        let decoded = try! JSONDecoder().decode(AppSettings.self, from: partialJSON)
+        assert(decoded.showMenuBarIcon == false)
+        assert(decoded.autoCheckUpdates == true)
+        assert(decoded.updateRepo == "vancats/van-shortcut-launcher")
+
+        assert(UpdateManager.manifestURL(for: "vancats/van-shortcut-launcher")?.absoluteString
+               == "https://github.com/vancats/van-shortcut-launcher/releases/latest/download/latest.json")
+        assert(UpdateManager.manifestURL(for: "invalid") == nil)
+
+        assert(UpdateManager.compareVersions("0.1.0", "0.2.0") == .orderedAscending)
+        assert(UpdateManager.compareVersions("v1.0.3", "1.0.3") == .orderedSame)
+        assert(UpdateManager.compareVersions("1.2.0", "1.1.9") == .orderedDescending)
+
+        let manifestJSON = """
+        {
+          "version": "v1.0.0",
+          "tag": "v1.0.0",
+          "notes": "Initial release",
+          "zipUrl": "https://github.com/vancats/van-shortcut-launcher/releases/download/v1.0.0/VanShortcutLauncher.zip",
+          "sha256": "ABCDEF1234"
+        }
+        """.data(using: .utf8)!
+        let parsed = UpdateManager.parseManifest(data: manifestJSON)
+        assert(parsed?.version == "1.0.0")
+        assert(parsed?.tagName == "v1.0.0")
+        assert(parsed?.sha256 == "abcdef1234")
     }
 }
