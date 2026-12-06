@@ -14,7 +14,7 @@ NEW_VERSION="${1#v}"
 NOTES="${2:-Release v${NEW_VERSION}}"
 TAG="v${NEW_VERSION}"
 REPO="vancats/van-shortcut-launcher"
-APP_NAME="VanShortcutLauncher"
+APP_NAME="ShortcutLauncher"
 
 if ! [[ "$NEW_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "Invalid version format: $NEW_VERSION (expected X.Y.Z)" >&2

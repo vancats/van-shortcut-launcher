@@ -2,8 +2,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-APP_NAME="VanShortcutLauncher"
-BUNDLE_ID="com.vancats.van-shortcut-launcher"
+APP_NAME="ShortcutLauncher"
+BUNDLE_ID="me.vancats.shortcut-launcher"
 VERSION="$(tr -d '[:space:]' < "$ROOT_DIR/VERSION")"
 BUILD_DIR="$ROOT_DIR/build"
 DIST_DIR="$ROOT_DIR/dist"

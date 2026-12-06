@@ -15,7 +15,7 @@ enum Entry {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private static let openPrefsNotification = Notification.Name("com.vancats.van-shortcut-launcher.openPreferences")
+    private static let openPrefsNotification = Notification.Name("me.vancats.shortcut-launcher.openPreferences")
 
     private var statusItem: NSStatusItem?
     private var store: ShortcutStore!
@@ -111,14 +111,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let button = item.button {
                     if let image = NSImage(
                         systemSymbolName: "command.square.fill",
-                        accessibilityDescription: "Van Shortcut Launcher"
+                        accessibilityDescription: "Shortcut Launcher"
                     ) {
                         image.isTemplate = true
                         button.image = image
                     } else {
                         button.title = "⌘"
                     }
-                    button.toolTip = "Van Shortcut Launcher"
+                    button.toolTip = "Shortcut Launcher"
                 }
                 statusItem = item
             }
@@ -174,7 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(updateItem)
 
         let quitItem = NSMenuItem(
-            title: "退出 Van Shortcut Launcher",
+            title: "退出 Shortcut Launcher",
             action: #selector(quitApp),
             keyEquivalent: "q"
         )
@@ -200,7 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             )
             let hosting = NSHostingController(rootView: rootView)
             let window = NSWindow(contentViewController: hosting)
-            window.title = "Van Shortcut Launcher"
+            window.title = "Shortcut Launcher"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.setContentSize(NSSize(width: 580, height: 540))
             window.center()

@@ -31,7 +31,7 @@ struct AppSettings: Codable, Equatable, Sendable {
 }
 
 enum LaunchAtLoginStore {
-    static let label = "com.vancats.van-shortcut-launcher"
+    static let label = "me.vancats.shortcut-launcher"
 
     static var plistURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
@@ -49,15 +49,15 @@ enum LaunchAtLoginStore {
             let dir = plistURL.deletingLastPathComponent()
             try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
             let execPath = Bundle.main.executablePath
-                ?? "/Applications/VanShortcutLauncher.app/Contents/MacOS/VanShortcutLauncher"
+                ?? "/Applications/ShortcutLauncher.app/Contents/MacOS/ShortcutLauncher"
             let home = NSHomeDirectory()
             let plist: [String: Any] = [
                 "Label": label,
                 "ProgramArguments": [execPath],
                 "RunAtLoad": true,
                 "KeepAlive": ["SuccessfulExit": false],
-                "StandardOutPath": "\(home)/Library/Logs/van-shortcut-launcher.log",
-                "StandardErrorPath": "\(home)/Library/Logs/van-shortcut-launcher.err.log",
+                "StandardOutPath": "\(home)/Library/Logs/shortcut-launcher.log",
+                "StandardErrorPath": "\(home)/Library/Logs/shortcut-launcher.err.log",
             ]
             if let data = try? PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0) {
                 try? data.write(to: plistURL, options: .atomic)
@@ -97,7 +97,7 @@ final class AppSettingsStore: ObservableObject {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
         return base
-            .appendingPathComponent("VanShortcutLauncher", isDirectory: true)
+            .appendingPathComponent("ShortcutLauncher", isDirectory: true)
             .appendingPathComponent("settings.json")
     }
 

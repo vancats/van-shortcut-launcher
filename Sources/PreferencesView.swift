@@ -97,12 +97,12 @@ struct PreferencesView: View {
                     .fontWeight(.semibold)
 
                 Toggle("在顶部菜单栏显示图标", isOn: $settingsStore.settings.showMenuBarIcon)
-                Text("应用不会显示在底部 Dock 栏；若隐藏顶部菜单栏图标，再次打开 VanShortcutLauncher 应用即可重新唤出本窗口。")
+                Text("应用不会显示在底部 Dock 栏；若隐藏顶部菜单栏图标，再次打开 Shortcut Launcher 应用即可重新唤出本窗口。")
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Toggle("开机自动启动 VanShortcutLauncher", isOn: $settingsStore.launchAtLogin)
+                Toggle("开机自动启动 Shortcut Launcher", isOn: $settingsStore.launchAtLogin)
                     .padding(.top, 2)
             }
 

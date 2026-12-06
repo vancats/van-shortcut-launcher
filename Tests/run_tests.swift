@@ -74,7 +74,7 @@ enum TestRunner {
 
     private static func testStoreLifecycleAndRollback() {
         let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("van-shortcut-tests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("shortcut-launcher-tests-\(UUID().uuidString)", isDirectory: true)
         let storageURL = tempDir.appendingPathComponent("shortcuts.json")
         defer { try? FileManager.default.removeItem(at: tempDir) }
 
@@ -145,7 +145,7 @@ enum TestRunner {
           "version": "v1.0.0",
           "tag": "v1.0.0",
           "notes": "Initial release",
-          "zipUrl": "https://github.com/vancats/van-shortcut-launcher/releases/download/v1.0.0/VanShortcutLauncher.zip",
+          "zipUrl": "https://github.com/vancats/van-shortcut-launcher/releases/download/v1.0.0/ShortcutLauncher.zip",
           "sha256": "ABCDEF1234"
         }
         """.data(using: .utf8)!

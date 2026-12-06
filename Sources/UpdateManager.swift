@@ -17,10 +17,10 @@ enum UpdateCheckOutcome: Sendable {
 }
 
 final class UpdateManager {
-    private static let lastCheckKey = "VanShortcutLauncher.lastUpdateCheckTimestamp"
+    private static let lastCheckKey = "ShortcutLauncher.lastUpdateCheckTimestamp"
     private static let checkInterval: TimeInterval = 24 * 60 * 60
-    private static let expectedBundleID = "com.vancats.van-shortcut-launcher"
-    private static let appBundleName = "VanShortcutLauncher.app"
+    private static let expectedBundleID = "me.vancats.shortcut-launcher"
+    private static let appBundleName = "ShortcutLauncher.app"
 
     private lazy var session: URLSession = {
         let cfg = URLSessionConfiguration.ephemeral
@@ -131,7 +131,7 @@ final class UpdateManager {
         isChecking = true
         var req = URLRequest(url: url)
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        req.setValue("VanShortcutLauncher/\(Self.currentVersion)", forHTTPHeaderField: "User-Agent")
+        req.setValue("ShortcutLauncher/\(Self.currentVersion)", forHTTPHeaderField: "User-Agent")
 
         session.dataTask(with: req) { [weak self] data, response, error in
             defer { self?.isChecking = false }
@@ -186,7 +186,7 @@ final class UpdateManager {
 
                     let newAppURL = extractDir.appendingPathComponent(Self.appBundleName)
                     guard FileManager.default.fileExists(atPath: newAppURL.path) else {
-                        throw NSError(domain: "VanShortcutLauncherUpdate", code: 3, userInfo: [
+                        throw NSError(domain: "ShortcutLauncherUpdate", code: 3, userInfo: [
                             NSLocalizedDescriptionKey: "压缩包中未找到 \(Self.appBundleName)"
                         ])
                     }
@@ -194,7 +194,7 @@ final class UpdateManager {
                     try self.runProcess("/usr/bin/codesign", ["--verify", "--deep", "--strict", newAppURL.path])
                     let newBundle = Bundle(url: newAppURL)
                     guard newBundle?.bundleIdentifier == Self.expectedBundleID else {
-                        throw NSError(domain: "VanShortcutLauncherUpdate", code: 4, userInfo: [
+                        throw NSError(domain: "ShortcutLauncherUpdate", code: 4, userInfo: [
                             NSLocalizedDescriptionKey: "安装包 Bundle ID 不匹配，已中止更新"
                         ])
                     }
@@ -225,7 +225,7 @@ final class UpdateManager {
         completion: @escaping (Result<URL, Error>) -> Void
     ) {
         let stageDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("VanShortcutLauncherUpdate-\(UUID().uuidString)")
+            .appendingPathComponent("ShortcutLauncherUpdate-\(UUID().uuidString)")
         do {
             try FileManager.default.createDirectory(at: stageDir, withIntermediateDirectories: true)
         } catch {
@@ -233,7 +233,7 @@ final class UpdateManager {
             return
         }
 
-        let zipDest = stageDir.appendingPathComponent("VanShortcutLauncher.zip")
+        let zipDest = stageDir.appendingPathComponent("ShortcutLauncher.zip")
         downloadFile(release.zipURL, to: zipDest) { zipRes in
             switch zipRes {
             case .failure(let err):
@@ -248,7 +248,7 @@ final class UpdateManager {
                     let actual = try Self.sha256Hex(of: zipDest).lowercased()
                     guard actual == release.sha256 else {
                         try? FileManager.default.removeItem(at: stageDir)
-                        completion(.failure(NSError(domain: "VanShortcutLauncherUpdate", code: 2, userInfo: [
+                        completion(.failure(NSError(domain: "ShortcutLauncherUpdate", code: 2, userInfo: [
                             NSLocalizedDescriptionKey: "安装包 SHA256 校验失败，已中止更新"
                         ])))
                         return
@@ -265,7 +265,7 @@ final class UpdateManager {
     private func downloadFile(_ url: URL, to destination: URL, completion: @escaping (Result<Void, Error>) -> Void) {
         var req = URLRequest(url: url)
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        req.setValue("VanShortcutLauncher/\(Self.currentVersion)", forHTTPHeaderField: "User-Agent")
+        req.setValue("ShortcutLauncher/\(Self.currentVersion)", forHTTPHeaderField: "User-Agent")
 
         session.downloadTask(with: req) { tempURL, response, error in
             if let error {
@@ -274,7 +274,7 @@ final class UpdateManager {
             }
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard status == 200, let tempURL else {
-                completion(.failure(NSError(domain: "VanShortcutLauncherUpdate", code: status, userInfo: [
+                completion(.failure(NSError(domain: "ShortcutLauncherUpdate", code: status, userInfo: [
                     NSLocalizedDescriptionKey: "下载更新资源失败 (HTTP \(status))"
                 ])))
                 return
@@ -299,7 +299,7 @@ final class UpdateManager {
         proc.waitUntilExit()
         if proc.terminationStatus != 0 {
             let errText = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            throw NSError(domain: "VanShortcutLauncherUpdate", code: Int(proc.terminationStatus), userInfo: [
+            throw NSError(domain: "ShortcutLauncherUpdate", code: Int(proc.terminationStatus), userInfo: [
                 NSLocalizedDescriptionKey: "\(URL(fileURLWithPath: executable).lastPathComponent) 执行失败：\(errText.trimmingCharacters(in: .whitespacesAndNewlines))"
             ])
         }
@@ -307,9 +307,9 @@ final class UpdateManager {
 
     private func launchReplacementScript(newAppPath: String, targetAppPath: String, stageDir: String) throws {
         let scriptURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("van-shortcut-apply-\(UUID().uuidString).sh")
+            .appendingPathComponent("shortcut-launcher-apply-\(UUID().uuidString).sh")
         let pid = ProcessInfo.processInfo.processIdentifier
-        let backupPath = "\(stageDir)/VanShortcutLauncher.old.app"
+        let backupPath = "\(stageDir)/ShortcutLauncher.old.app"
         let plistPath = LaunchAtLoginStore.plistURL.path
         let label = LaunchAtLoginStore.label
 
