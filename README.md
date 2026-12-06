@@ -31,10 +31,15 @@
 
 ## 快速开始
 
-### 让 AI 一句话自动安装（新电脑推荐）
-直接把下面这句话发给新电脑上的 AI 即可完成安装：
+### 让 AI 一句话安装（新电脑推荐）
+把下面这句话发给新电脑上的 AI 即可：
 
-> 帮我安装 macOS 应用 ShortcutLauncher：从 https://github.com/vancats/van-shortcut-launcher/releases/latest/download/latest.json 获取最新版本的 `zipUrl` 和 `sha256`，下载并校验 SHA256 后解压出 `ShortcutLauncher.app` 安装到 `/Applications/ShortcutLauncher.app`，执行 `xattr -cr /Applications/ShortcutLauncher.app` 清除隔离属性后打开运行。
+> 帮我安装这个 macOS 应用：https://github.com/vancats/van-shortcut-launcher
+
+### 或在终端直接一键安装
+```bash
+curl -fsSL https://raw.githubusercontent.com/vancats/van-shortcut-launcher/main/install.sh | bash
+```
 
 ### 环境要求（本地编译）
 - macOS 13.0+（Apple Silicon / Intel 均可原生编译）
