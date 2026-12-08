@@ -114,7 +114,7 @@ struct PreferencesView: View {
                     .fontWeight(.semibold)
 
                 HStack {
-                    Toggle("每天自动检查一次更新", isOn: $settingsStore.settings.autoCheckUpdates)
+                    Toggle("每小时自动检查一次更新", isOn: $settingsStore.settings.autoCheckUpdates)
                     Spacer()
                     Text("当前版本 v\(UpdateManager.currentVersion)")
                         .font(.caption)

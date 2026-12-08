@@ -66,7 +66,7 @@ open /Applications/ShortcutLauncher.app
 - **开机自动启动**：通过用户级 LaunchAgent（`~/Library/LaunchAgents/me.vancats.shortcut-launcher.plist`）管理开机自启，采用 `KeepAlive: { SuccessfulExit: false }` 策略，崩溃自动拉起、主动退出不重拉。
 
 ### 3. 免限流自动更新（GitHub Releases）
-- 支持「每天自动检查一次更新」与手动「立即检查更新」。
+- 支持「每小时自动检查一次更新」与手动「立即检查更新」。
 - 直接读取 GitHub Releases 静态直链 `latest.json`，**无需 Token、完全避开 `api.github.com` 60 次/小时限流**。
 - 更新时自动完成 `SHA256` 校验、`codesign --verify --deep --strict` 校验与 `CFBundleIdentifier` 校验，并通过独立后台脚本备份旧包、原子替换（失败自动回滚）、清除隔离属性并重启。
 
