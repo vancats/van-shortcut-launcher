@@ -7,6 +7,7 @@ struct PreferencesView: View {
     @ObservedObject var store: ShortcutStore
     @ObservedObject var settingsStore: AppSettingsStore
     let onCheckForUpdates: () -> Void
+    @State private var showMoreSettings = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -46,11 +47,16 @@ struct PreferencesView: View {
             }
 
             Divider()
-            settingsSection
-            Divider()
-            footer
+            settingsToggleBar
+
+            if showMoreSettings {
+                Divider()
+                settingsSection
+                Divider()
+                footer
+            }
         }
-        .frame(minWidth: 560, minHeight: 520)
+        .frame(minWidth: 560, minHeight: 420)
     }
 
     private var header: some View {
@@ -87,6 +93,35 @@ struct PreferencesView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(20)
+    }
+
+    private var settingsToggleBar: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.16)) {
+                showMoreSettings.toggle()
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: showMoreSettings ? "chevron.down" : "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(.secondary)
+                    .frame(width: 12)
+                Text("更多设置")
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                Text("显示、启动与自动更新")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                Spacer()
+                Text("共 \(store.entries.count) 项")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .contentShape(Rectangle())
+            .padding(.horizontal, 16)
+            .padding(.vertical, 9)
+        }
+        .buttonStyle(.plain)
     }
 
     private var settingsSection: some View {
@@ -137,7 +172,7 @@ struct PreferencesView: View {
 
             Spacer()
 
-            Text("录制快捷键时按 Esc 取消，按 Delete 清除 · 共 \(store.entries.count) 项")
+            Text("录制快捷键时按 Esc 取消，按 Delete 清除")
                 .font(.caption)
                 .foregroundColor(.secondary)
         }
